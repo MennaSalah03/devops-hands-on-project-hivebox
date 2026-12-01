@@ -14,7 +14,7 @@ spec:
     spec:
       automountServiceAccountToken: false
       containers:
-        - name: hivebox-app
+        - name: hivebox
           image: ghcr.io/mennasalah03/hivebox:dev
           imagePullPolicy: IfNotPresent
           resources:

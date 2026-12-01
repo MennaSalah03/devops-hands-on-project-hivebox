@@ -6,5 +6,5 @@ resources:
   - hivebox-deployment.yaml
   - hivebox-service.yaml
   - hivebox-ingress.yaml
-  # - valkey.yaml
-  # - minio.yaml
+  - valkey.yaml
+  - minio.yaml

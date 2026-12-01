@@ -4,10 +4,23 @@ kind: Kustomization
 resources:
   - ../../base
 
-images:
-  - name: ghcr.io/mennasalah03/hivebox
-    newTag: v0.1.0
-
 replicas:
   - name: hivebox
     count: 1
+
+images:
+  - name: ghcr.io/mennasalah03/hivebox
+    newTag: dev
+
+patches:
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: hivebox
+      spec:
+        template:
+          spec:
+            containers:
+              - name: hivebox
+                imagePullPolicy: Never
