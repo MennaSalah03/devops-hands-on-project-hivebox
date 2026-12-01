@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hivebox-configmap
+
+data:
+  OPENSENSE_API_URL: "https://api.opensensemap.org/boxes/data"
+  API_TIMEOUT: "10.0" # seconds
+  VALKEY_URL: "redis://valkey-service:6379"
+  MINIO_ENDPOINT: "minio-service:9000"
+  MINIO_BUCKET: "hivebox-data"
