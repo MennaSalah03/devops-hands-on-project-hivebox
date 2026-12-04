@@ -184,3 +184,10 @@ jobs:
           uses: github/codeql-action/upload-sarif@v4
           with:
             sarif_file: terrascan.sarif
+  deploy:
+    needs: hivebox-build-and-test
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/hivebox-cd.yml
+    with:
+      image_version: ${{ needs.hivebox-build-and-test.outputs.app_version }}
+    secrets: inherit
