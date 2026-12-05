@@ -4,11 +4,11 @@
 
 # HiveBox - DevOps End-to-End Hands-On Project
 
-<p align="center">
+<!-- <p align="center">
 <a href="https://devopsroadmap.io/projects/hivebox" style="display: block; padding: .5em 0; text-align: center;">
 <img alt="HiveBox - DevOps End-to-End Hands-On Project" border="0" width="90%" src="https://devopsroadmap.io/img/projects/hivebox-devops-end-to-end-project.png" />
 </a>
-</p>
+</p> -->
 
 HiveBox is a containerized environmental telemetry service that ingests real-time global temperature data from the [openSenseMap API](https://github.com/sensebox/openSenseMap-API/tree/master), caches it in Valkey for low-latency reads, and archives historical snapshots to MinIO.
 
@@ -18,9 +18,27 @@ If you are attempting to do this project or a similar one, I have compiled most 
 
 The final architecture of the project:
 
-![hivebox](https://devopsroadmap.io/assets/images/hivebox-architecture-a7fe504c22027e87b6f7b188cd57d2d8.png)
 
----
+```mermaid
+flowchart LR
+    Client([Client])
+    OSM[(openSenseMap API)]
+    Prom[Prometheus]
+
+    subgraph K8s [Kubernetes Cluster]
+        Ingress[Ingress]
+        App[HiveBox API<br/>FastAPI]
+        Valkey[(Valkey<br/>Cache)]
+        MinIO[(MinIO<br/>Object Storage)]
+    end
+
+    Client -->|HTTP| Ingress
+    Ingress -->|/temperature, /readyz, /version| App
+    App -->|Periodic fetch| OSM
+    App <-->|Read / Write cache| Valkey
+    App -->|Archive JSON snapshots| MinIO
+    Prom -->|Scrape /metrics| App
+```
 
 ## Repository structure:
 
@@ -38,12 +56,20 @@ The final architecture of the project:
 │       └── scorecard.yml
 ├── .gitignore
 ├── k8s_manifests
-│   ├── hivebox-configmap.yaml
-│   ├── hivebox-deployment.yaml
-│   ├── hivebox-ingress.yaml
-│   ├── hivebox-service.yaml
-│   └── kind.yaml
-├── pyproject.toml
+│   ├── base
+│   │   ├── hivebox-configmap.yaml
+│   │   ├── hivebox-deployment.yaml
+│   │   ├── hivebox-ingress.yaml
+│   │   ├── hivebox-service.yaml
+│   │   ├── kustomization.yaml
+│   │   ├── minio.yaml
+│   │   └── valkey.yaml
+│   ├── kind.yaml
+│   └── overlays
+│       ├── dev
+│       │   └── kustomization.yaml
+│       └── prod
+│           └── kustomization.yaml├── pyproject.toml
 ├── README.md
 ├── src
 │   ├── config.py
@@ -88,6 +114,20 @@ uv run pytest
 docker compose up --build
 ```
 
+
+```
+kubectl scale deployment hivebox --replicas=0
+kubectl apply -k k8s_manifests/overlays/dev
+kubectl get pods,svc,endpoints
+kubectl port-forward svc/hivebox-service 8000:80
+pkill -f "port-forward"
+
+kubectl create secret generic hivebox-secret \
+  --from-literal=MINIO_ACCESS_KEY=minioadmin \
+  --from-literal=MINIO_SECRET_KEY=minioadmin \
+  --dry-run=client -o yaml | kubectl apply -f -
+```
+
 ### App's API Endpoints:
 **`GET` endpoints:**
 - `/`: redirected to `/readyz`
@@ -99,3 +139,4 @@ docker compose up --build
 **`POST` endpoints:**
 - `/cache`: Triggers an on-demand refresh of the Valkey cache
 - `/store`: Archives the current temperature snapshot to MinIO
+
