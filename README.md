@@ -22,22 +22,34 @@ The final architecture of the project:
 ```mermaid
 flowchart LR
     Client([Client])
+    Dev([Developer / CI])
     OSM[(openSenseMap API)]
-    Prom[Prometheus]
+
+    subgraph Deploy [Deploy time]
+        Base[kustomize base]
+        Overlay[overlays dev / prod]
+    end
 
     subgraph K8s [Kubernetes Cluster]
         Ingress[Ingress]
         App[HiveBox API<br/>FastAPI]
         Valkey[(Valkey<br/>Cache)]
         MinIO[(MinIO<br/>Object Storage)]
+        Prom[Prometheus]
+        Graf[Grafana<br/>Dashboard]
     end
 
     Client -->|HTTP| Ingress
-    Ingress -->|/temperature, /readyz, /version| App
-    App -->|Periodic fetch| OSM
-    App <-->|Read / Write cache| Valkey
-    App -->|Archive JSON snapshots| MinIO
-    Prom -->|Scrape /metrics| App
+    Ingress -->|"/temperature, /readyz, /version"| App
+    App <-->|"read / write cache"| Valkey
+    App -->|"fetch on cache miss"| OSM
+    App -->|"put_object: raw JSON payload"| MinIO
+    Prom -->|"scrape /metrics"| App
+    Graf -->|PromQL| Prom
+
+    Dev -->|"kubectl apply -k"| Overlay
+    Base -.-> Overlay
+    Overlay -.->|renders manifests| K8s
 ```
 
 ## Repository structure:

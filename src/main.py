@@ -10,11 +10,21 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from config import config
+from logging_config import configure_logging
 from metrics import CACHE_HIT_COUNT, metrics_app
 from services import minio_client, save_to_cache, save_to_storage, valkey_client
 from temperature import fetch_temperature
 
 logger = structlog.get_logger()
+
+def not_ready(reason: str, **ctx) -> HTTPException:
+    """ Log why the readiness check failed, then return a 503 to raise.
+            
+        reason: Short message returned to the caller as the 503 `detail` and logged as the `reason` field.
+        **ctx: Optional extra key=value pairs to include in the log entry only (not in the HTTP response).
+    """
+    logger.warning("readiness_failed", reason=reason, **ctx)
+    return HTTPException(status_code=503, detail=reason)
 
 async def run_fetch_and_store_cycle():
     payload = await fetch_temperature()
@@ -30,7 +40,8 @@ async def fetch_and_store_cycle():
         await asyncio.sleep(config.expiration_time) # 5 min.
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):    
+async def lifespan(app: FastAPI): 
+    configure_logging()   
     bucket_name = config.minio_bucket
 
     if not minio_client.bucket_exists(bucket_name):
@@ -59,35 +70,35 @@ async def readiness_check():
 
     cached_raw = await valkey_client.get("temperature")
     if not cached_raw:
-        raise HTTPException(status_code=503, detail="Cache is empty")
+        raise not_ready("Cache is empty")
 
     # check cache freshness
     cached_data = json.loads(cached_raw)
     cache_age = now - datetime.fromisoformat(cached_data["timestamp"])
 
     if cache_age > staleness_time:
-        raise HTTPException(status_code=503, detail="Cache is stale (> 2 cycles)")
+        raise not_ready("Cache is stale (> 2 cycles)", agge_s=cache_age.total_seconds())
 
     # check boxes availability
     total_boxes = cached_data.get("total_boxes", 0)
     accessible_boxes = cached_data.get("accessible_boxes", 0)
     if total_boxes == 0 or (total_boxes - accessible_boxes) >= (total_boxes // 2) + 1:
-        raise HTTPException(status_code=503, detail="Majority of senseBoxes inaccessible")
+        raise not_ready("Majority of senseBoxes inaccessible", total=total_boxes, accessible=accessible_boxes)
 
     # Check MinIO storage freshness
     try:
         objects = list(minio_client.list_objects(config.minio_bucket, prefix="temperature_"))
         if not objects:
-            raise HTTPException(status_code=503, detail="No stored data in MinIO")
+            raise not_ready("No stored data in MinIO", bucket=config.minio_bucket)
 
         latest_obj = max(objects, key=lambda obj: obj.last_modified)
         storage_age = now - latest_obj.last_modified
         if storage_age > staleness_time:
-            raise HTTPException(status_code=503, detail="Stored data is stale (> 2 cycles)")
+            raise not_ready("Stored data is stale (> 2 cycles)", age_s=storage_age.total_seconds())
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=503, detail=f"MinIO check failed: {e}") from e
+        raise not_ready("MinIO check failed", error=str(e)) from e
 
     return {"status": "ready"}
 
