@@ -18,19 +18,23 @@ async def fetch_temperature():
     """
     now = datetime.now(UTC)
     one_hour_ago = now - timedelta(hours = 1)
+    fmt = "%Y-%m-%dT%H:%M:%S.000000Z"
+    bbox = (-180.0, -90.0, 180.0, 90.0)
+
     with TEMPERATURE_REQUEST_LATENCY.time():
         try:
-            async with httpx.AsyncClient() as client:
-                response = await client.get(url = config.api_url ,
+            async with httpx.AsyncClient(timeout=httpx.Timeout(30.0, connect=10.0)) as client:
+                response = await client.get(
+                    url = config.api_url,
                     params = {
-                        "bbox": "-180,-90,180,90",
+                        "bbox": ",".join(map(str, bbox)),
                         "phenomenon": "Temperatur",
                         "format": "json",
-                        "from-date": one_hour_ago.strftime("%Y-%m-%dT%H:%M:%S.000000Z"),
-                        "to-date": now.strftime("%Y-%m-%dT%H:%M:%S.000000Z"),
+                        "fromDate": one_hour_ago.strftime(fmt),
+                        "toDate": now.strftime(fmt),
+                        "columns": "createdAt, value, sensorId, boxNam",
                         "download": "false"
                         },
-                        timeout = 30.0
                         )
                 logger.debug(
                     "opensensemap_raw_response",

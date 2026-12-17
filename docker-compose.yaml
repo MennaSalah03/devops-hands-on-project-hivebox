@@ -12,9 +12,11 @@ services:
       # override the localhost values in .env so the container uses the internal Docker network
       - VALKEY_URL=redis://valkey:6379
       - MINIO_ENDPOINT=minio:9000
+      - PROMETHEUS_ENDPOINT=prometheus:9090
     depends_on:
       - valkey
       - minio
+      - grafana
 
   valkey:
     image: valkey/valkey:8-alpine
@@ -33,5 +35,29 @@ services:
     volumes:
       - minio_data:/data
 
+  prometheus:
+    image: prom/prometheus:v3.17.0-rc.0-busybox
+    container_name: prometheus
+    configs:
+      - source: prom_config
+        target:  /etc/prometheus/prometheus.yml
+    volumes:
+      - prom_data:/prometheus
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana:13.0-slim
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+
+configs:
+  prom_config:
+    file: ./configs/prometheus.yml
+
 volumes:
   minio_data:
+  prom_data:

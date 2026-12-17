@@ -27,7 +27,9 @@ Created by: Menna Salah: [GitHub](https://github.com/MennaSalah03) | [Twitter (x
 
 ## Monitoring
 - [How Prometheus Monitoring works | Prometheus Architecture explained](https://www.youtube.com/watch?v=h4Sl21AKiDg&t=31s) (English)(Video)
-
+- [Monitor Your Python Applications with Prometheus & Grafana](https://www.youtube.com/watch?v=moLWjeXoVso) (Video) (English)
+- [OBSERVABILITY FROM SCRATCH](https://www.youtube.com/watch?v=VetYFD0MlGI&list=PLTRDUPO2OmImfWPK4cSusvHoEV6KWeXNm&index=1&t=522s) (Video)(Arabic)
+- [beginners guide to adding observability to your applications](https://www.reddit.com/r/sre/comments/11jtgxa/is_there_a_beginners_guide_to_adding/) (Reddit Post)(Resurces)(English)
 
 ## Kubernetes (K8s)
 - [Helsenki DevOps with Kubernetes course 2026](https://courses.mooc.fi/org/uh-cs/courses/devops-with-kubernetes-2026)

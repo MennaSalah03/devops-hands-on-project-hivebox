@@ -8,3 +8,9 @@ resources:
   - hivebox-ingress.yaml
   - valkey.yaml
   - minio.yaml
+  - observability.yaml
+
+configMapGenerator:
+  - name: prometheus-config
+    files:
+      - prometheus.yml
