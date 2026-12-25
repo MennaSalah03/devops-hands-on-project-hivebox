@@ -9,8 +9,10 @@ resources:
   - valkey.yaml
   - minio.yaml
   - observability.yaml
+  - grafana-ingress.yaml
 
 configMapGenerator:
   - name: prometheus-config
+    namespace: monitoring
     files:
       - prometheus.yml

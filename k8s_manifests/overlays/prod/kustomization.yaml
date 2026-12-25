@@ -11,3 +11,20 @@ replicas:
 images:
   - name: ghcr.io/mennasalah03/hivebox
     newTag: v2.0.0
+patches:
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: hivebox
+        namespace: default
+      spec:
+        template:
+          spec:
+            containers:
+              - name: hivebox
+                envFrom:
+                  - configMapRef:
+                      name: s3-config
+                  - secretRef:
+                      name: s3-credentials
