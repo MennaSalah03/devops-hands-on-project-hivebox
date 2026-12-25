@@ -1,8 +1,11 @@
 *venv/
-*.swp
 __pycache__/
 .vscode/
 .pytest_cache/
 .ruff_cache/
+.terraform/
 
+*.tfstate
+*.tfstate.*
+*.swp
 .env
