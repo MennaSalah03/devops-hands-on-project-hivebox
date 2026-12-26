@@ -5,9 +5,8 @@ metadata:
   labels:
     app.kubernetes.io/name: myingress
 spec:
-  ingressClassName: nginx
+  ingressClassName: traefik
   rules:
-    #- host: localhost
     - http:
         paths:
           - pathType: Prefix

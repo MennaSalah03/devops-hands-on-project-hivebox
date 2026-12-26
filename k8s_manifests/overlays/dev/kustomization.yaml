@@ -18,9 +18,33 @@ patches:
       kind: Deployment
       metadata:
         name: hivebox
+        namespace: default
       spec:
         template:
           spec:
             containers:
               - name: hivebox
-                imagePullPolicy: Never
+                envFrom:
+                  - configMapRef:
+                      name: hivebox-configmap
+                  - secretRef:
+                      name: hivebox-secret
+                  - configMapRef:
+                      name: s3-config
+                  - secretRef:
+                      name: s3-credentials
+
+
+configMapGenerator:
+  - name: s3-config
+    literals:
+      - S3_ENDPOINT_URL=http://172.18.0.1:4566
+      - S3_BUCKET=floci-terraform-example
+      - MINIO_ENDPOINT=172.18.0.1:4566
+      - VALKEY_URL=redis://172.18.0.1:6379
+
+secretGenerator:
+  - name: s3-credentials
+    literals:
+      - MINIO_ACCESS_KEY=test
+      - MINIO_SECRET_KEY=test

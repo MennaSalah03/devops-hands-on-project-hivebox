@@ -1,78 +1,63 @@
 name: hivebox-cd
 
 on:
-  workflow_run:
-    workflows: 
-      - "hivebox-ci"
-    types:
-      - completed
-    branches: 
-      - main
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  workflow_call:
+    inputs:
+      app_version:
+        required: true
+        type: string
 
 jobs:
-  hivebox-deploy:
-    if: github.event.workflow_run.conclusion == 'success'
+  deploy-test:
     runs-on: ubuntu-latest
     permissions:
-      packages: read
       contents: read
-
+      packages: write
+    env:
+      TF_CLI_ARGS_apply: -auto-approve
     steps:
-      - name: Checkout code
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd #v6.0.2
-        with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd #v6.0.2
+      - uses: hashicorp/setup-terraform@v3
 
-      - name: Set global lowercase owner
-        run: echo "OWNER_LC=$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')" >> $GITHUB_ENV
+      - name: Create cluster and install Traefik
+        run: make cluster traefik
 
-      - name: Download version artifact
-        uses: actions/download-artifact@7a1cd3216ca9260cd8022db641d960b1db4d1be4 #v4.0.0
-        with:
-          name: image-version
-          run-id: ${{ github.event.workflow_run.id }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          
-      - name: Export Image Version to Environment
+      - name: Start Floci
         run: |
-          echo "IMAGE_VERSION=$(cat image_version.txt)" >> $GITHUB_ENV
+          docker network inspect kind -f '{{range .IPAM.Config}}{{.Gateway}} {{end}}' | grep -qw 172.18.0.1
+          docker run -d --name floci -p 4566:4566 -p 6379-6399:6379-6399 \
+            -e FLOCI_HOSTNAME=172.18.0.1 \
+            -v /var/run/docker.sock:/var/run/docker.sock floci/floci:latest
+          timeout 60 sh -c 'until curl -s localhost:4566 >/dev/null; do sleep 2; done'
 
-      - name: Log in to GHCR
-        uses: docker/login-action@650006c6eb7dba73a995cc03b0b2d7f5ca915bee # v4.2.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Provision infrastructure
+        run: make infra
 
-      - name: Create kind cluster
-        uses: helm/kind-action@ef37e7f390d99f746eb8b610417061a60e82a6cc # v1.14.0
-        with:
-          config: k8s_manifests/kind.yaml
-
-      - name: Load image into kind cluster
+      - name: Load the image built by CI
         run: |
-          docker pull ghcr.io/${OWNER_LC}/hivebox:$IMAGE_VERSION
-          kind load docker-image ghcr.io/${OWNER_LC}/hivebox:$IMAGE_VERSION
+          IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/hivebox
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          docker pull "$IMAGE:${{ inputs.app_version }}"
+          docker tag "$IMAGE:${{ inputs.app_version }}" "$IMAGE:dev"
+          kind load docker-image "$IMAGE:dev" --name dev
 
-      - name: Apply k8s manifests
+      - name: Deploy
+        run: make apply
+
+      - name: Smoke test (liveness then readiness probe)
         run: |
-          kubectl apply -f k8s_manifests/hivebox-configmap.yaml
-          kubectl apply -f k8s_manifests/hivebox-deployment.yaml
-          kubectl apply -f k8s_manifests/hivebox-service.yaml
+          for path in version readyz; do
+            curl -fsS --retry 10 --retry-all-errors --retry-delay 5 "http://localhost:8000/$path"
+          done
 
-      - name: Update image in running deployment
+      - name: Show logs on failure
+        if: failure()
         run: |
-          kubectl set image deployment/hivebox \
-            hivebox=ghcr.io/${OWNER_LC}/hivebox:$IMAGE_VERSION
-
-      - name: Verify rollout
-        run: kubectl rollout status deployment/hivebox --timeout=120s
+          kubectl get pods -A
+          kubectl logs deployment/hivebox --previous || kubectl logs deployment/hivebox
+          docker logs floci --tail 50
 
       - name: Promote image to latest
-        run: |
-          docker tag ghcr.io/${OWNER_LC}/hivebox:$IMAGE_VERSION ghcr.io/${OWNER_LC}/hivebox:latest
-          docker push ghcr.io/${OWNER_LC}/hivebox:latest
+        if: github.ref_type == 'tag'
+        run: docker buildx imagetools create -t "$IMAGE:latest" "$IMAGE:${{ inputs.app_version }}"

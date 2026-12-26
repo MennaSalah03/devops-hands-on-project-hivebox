@@ -53,6 +53,10 @@ services:
       - "3000:3000"
     depends_on:
       - prometheus
+  floci:
+    image: floci/floci:latest
+    ports:
+      - "4566:4566"
 
 configs:
   prom_config:
