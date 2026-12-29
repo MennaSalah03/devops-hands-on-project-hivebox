@@ -23,12 +23,7 @@ jobs:
         run: make cluster traefik
 
       - name: Start Floci
-        run: |
-          docker network inspect kind -f '{{range .IPAM.Config}}{{.Gateway}} {{end}}' | grep -qw 172.18.0.1
-          docker run -d --name floci -p 4566:4566 -p 6379-6399:6379-6399 \
-            -e FLOCI_HOSTNAME=172.18.0.1 \
-            -v /var/run/docker.sock:/var/run/docker.sock floci/floci:latest
-          timeout 60 sh -c 'until curl -s localhost:4566 >/dev/null; do sleep 2; done'
+        run:  make floci
 
       - name: Provision infrastructure
         run: make infra
@@ -43,7 +38,7 @@ jobs:
           kind load docker-image "$IMAGE:dev" --name dev
 
       - name: Deploy
-        run: make apply
+        run: make secret apply
 
       - name: Smoke test (liveness then readiness probe)
         run: |

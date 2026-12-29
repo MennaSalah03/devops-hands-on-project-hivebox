@@ -20,7 +20,7 @@ Created by: Menna Salah: [GitHub](https://github.com/MennaSalah03) | [Twitter (x
 
 ## APIs
 - [APIs for Beginners - FreeCodeCamp](https://www.youtube.com/watch?v=WXsD0ZgxjRw&t=91s) (video) (English)
-- [FastAPI Playlist - Code With D](https://www.youtube.com/playlist?list=PLGbzY-VLUfcpzhB-iyGvju-NMMez_NNP9) (video) (Arabic)
+- [FastAPI Playlist - Code With D](https://www.youtube.com/playlist?list=PLGbzY-VLUfcpzhB-iyGvju-NMMez_NNP9) (video)(Arabic)
 - [API design](https://www.youtube.com/watch?v=XvFmUE-36Kc) (Video)(English)
 
 ## CI/CD
@@ -42,7 +42,7 @@ Created by: Menna Salah: [GitHub](https://github.com/MennaSalah03) | [Twitter (x
 - [Store Kubernetes secretes with Git](https://learnkube.com/kubernetes-secrets-in-git) (Article)(English)
 - [Deploying Prometheus and Grafana on Kubernetes Using Manifest Files](https://devalpharm.medium.com/deploying-prometheus-and-grafana-on-kubernetes-using-manifest-files-3761792d12a4) (Article)(English)
 - [The difference between Service and Ingress in Kubernetes](https://www.youtube.com/watch?v=jiZdnDj-isw) (Video)(Arabic)
-
+- [Argo CD Crash Course](https://www.youtube.com/watch?v=C0xRfrNIRak) (Video)(Arabic)
 
 ## Testing (Unit and Integration)
 - [PyTest • REST API Integration Testing with Python](https://www.youtube.com/watch?v=7dgQRVqF1N0) (Video)(English)
