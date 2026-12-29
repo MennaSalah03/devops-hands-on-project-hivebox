@@ -5,7 +5,7 @@ services:
       context: .
       dockerfile: Dockerfile
     ports:
-      - "8000:8000"
+      - "8080:8000"
     env_file:
       - .env
     environment:
@@ -53,14 +53,15 @@ services:
       - "3000:3000"
     depends_on:
       - prometheus
-  floci:
-    image: floci/floci:latest
-    ports:
-      - "4566:4566"
+
+  # floci:
+  #   image: floci/floci:latest
+  #   ports:
+  #     - "4566:4566"
 
 configs:
   prom_config:
-    file: ./configs/prometheus.yml
+    file: ./k8s_manifests/base/prometheus.yml
 
 volumes:
   minio_data:
