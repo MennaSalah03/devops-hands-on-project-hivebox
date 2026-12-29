@@ -40,8 +40,8 @@ configMapGenerator:
     literals:
       - S3_ENDPOINT_URL=http://172.18.0.1:4566
       - S3_BUCKET=floci-terraform-example
-      - MINIO_ENDPOINT=172.18.0.1:4566
-      - VALKEY_URL=redis://172.18.0.1:6379
+      - MINIO_ENDPOINT=floci:4566
+      - VALKEY_URL=redis://floci:6379
 
 secretGenerator:
   - name: s3-credentials

@@ -7,5 +7,6 @@ __pycache__/
 
 *.tfstate
 *.tfstate.*
+*.terraform*
 *.swp
 .env
